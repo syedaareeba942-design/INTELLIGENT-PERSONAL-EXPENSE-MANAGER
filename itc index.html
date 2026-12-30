@@ -1,0 +1,84 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>Personal Expense Manager</title>
+<style>
+*{box-sizing:border-box;font-family:Arial;margin:0;padding:0}
+body{background:linear-gradient(135deg,#0f172a,#1e3a8a,#312e81);padding:25px 15px;min-height:100vh}
+.container{max-width:950px;margin:auto}.header{text-align:center;color:white;margin-bottom:20px}
+.header h1{font-size:32px}.header p{color:#cbd5e1;margin-top:6px}
+.panel{background:white;border-radius:18px;padding:25px;box-shadow:0 15px 40px #0005}
+.cards{display:flex;gap:15px;margin-bottom:20px}.card{flex:1;padding:18px;border-radius:14px;color:white}
+.card small{font-size:12px}.card h2{margin-top:8px}.income{background:#059669}.expense{background:#dc2626}.balance{background:#2563eb}
+.section-title{margin:20px 0 10px;color:#0f172a}
+.budget-row{display:flex;justify-content:space-between;align-items:center;color:#475569}
+.budget-row input{width:180px;padding:9px;border:1px solid #cbd5e1;border-radius:8px}
+.progress{background:#e2e8f0;height:14px;border-radius:20px;overflow:hidden;margin-top:8px}
+#bar{height:100%;width:0;background:linear-gradient(90deg,#f59e0b,#ef4444)}
+#alert,#prediction{margin-top:8px;color:#475569}.grid{display:grid;grid-template-columns:1fr 1fr;gap:14px}
+label{display:block;font-weight:bold;color:#334155;margin-bottom:6px}
+input,select{width:100%;padding:12px;border:1px solid #cbd5e1;border-radius:9px}
+.category-box{background:#eff6ff;padding:12px;border-radius:9px;color:#1e40af}
+.btn{width:100%;padding:13px;border:0;border-radius:9px;background:#2563eb;color:white;font-size:16px;font-weight:bold;cursor:pointer;margin-top:15px}
+.btn-clear{background:#f1f5f9;color:#475569}li{list-style:none;background:#f8fafc;border:1px solid #e2e8f0;padding:13px;border-radius:10px;margin-top:9px;display:flex;justify-content:space-between;gap:10px}
+.tag{background:#dbeafe;color:#1d4ed8;padding:4px 9px;border-radius:15px;font-size:12px}.del{background:#fee2e2;color:#dc2626;border:0;padding:7px;border-radius:7px}
+.footer{text-align:center;color:#cbd5e1;margin-top:15px}@media(max-width:700px){.cards,.grid{display:flex;flex-direction:column}}
+</style>
+</head>
+<body>
+<div class="container">
+<div class="header"><h1>Intelligent Personal Expense Manager</h1><p>Smart Expense Tracking with Automatic Categorization</p></div>
+<div class="panel">
+<div class="cards">
+<div class="card income"><small>Total Income</small><h2 id="inc">Rs. 0</h2></div>
+<div class="card expense"><small>Total Expenses</small><h2 id="exp">Rs. 0</h2></div>
+<div class="card balance"><small>Current Balance</small><h2 id="bal">Rs. 0</h2></div>
+</div>
+<h3 class="section-title">Monthly Budget Overview</h3>
+<div class="budget-row"><span>Monthly Budget Limit</span>
+<input id="budgetInput" type="number" min="0" placeholder="Enter budget"></div>
+<div class="progress"><div id="bar"></div></div>
+<p id="alert"></p><p id="prediction"></p>
+<h3 class="section-title">Add New Transaction</h3>
+<div class="grid">
+<div><label>Transaction Type</label><select id="type"><option value="expense">Expense</option><option value="income">Income</option></select></div>
+<div><label>Amount (PKR)</label><input id="amount" type="number" min="1" placeholder="Enter amount"></div>
+<div><label>Description</label><input id="note" placeholder="e.g. Pizza lunch"></div>
+<div><label>Automatically Detected Category</label><div class="category-box" id="cat">Other</div></div>
+</div>
+<button class="btn" onclick="add()">Add Transaction</button>
+<button class="btn btn-clear" onclick="clearAll()">Clear All Records</button>
+<h3 class="section-title">Transaction History</h3><ul id="list"></ul>
+</div><p class="footer">Introduction to Computing (ITC) Project</p>
+</div>
+<script>
+let data=JSON.parse(localStorage.getItem("expenseData")||"[]");
+let budget=Number(localStorage.getItem("monthlyBudget")||0);
+function predict(t){t=t.toLowerCase();
+if(/pizza|biryani|burger|chai|lunch|food|restaurant/.test(t))return"Food";
+if(/careem|uber|petrol|bus|rickshaw|transport|travel/.test(t))return"Transport";
+if(/shirt|shoes|shopping|clothes/.test(t))return"Shopping";
+if(/bill|internet|mobile|electricity/.test(t))return"Bills & Utilities";
+if(/book|fees|university|education/.test(t))return"Education";return"Other"}
+note.oninput=()=>cat.innerText=predict(note.value);
+budgetInput.value=budget;
+budgetInput.oninput=()=>{budget=Number(budgetInput.value)||0;localStorage.setItem("monthlyBudget",budget);show()};
+function add(){let a=Math.abs(+amount.value),n=note.value.trim(),t=type.value;
+if(!a||!n)return alert("Please enter amount and description.");
+data.push({type:t,amount:a,note:n,category:t=="income"?"Income":predict(n)});
+localStorage.setItem("expenseData",JSON.stringify(data));show();amount.value="";note.value="";cat.innerText="Other"}
+function del(i){data.splice(i,1);localStorage.setItem("expenseData",JSON.stringify(data));show()}
+function clearAll(){data=[];localStorage.removeItem("expenseData");show()}
+function show(){let income=0,expense=0,html="";
+data.forEach((d,i)=>{d.type=="income"?income+=d.amount:expense+=d.amount;
+html+=`<li><span><b>${d.note}</b> <span class="tag">${d.category}</span></span><span><b>Rs. ${d.amount}</b> <button class="del" onclick="del(${i})">Delete</button></span></li>`});
+inc.innerText="Rs. "+income;exp.innerText="Rs. "+expense;bal.innerText="Rs. "+(income-expense);
+list.innerHTML=html||"<li>No transactions recorded yet.</li>";
+let p=budget>0?Math.min(expense/budget*100,100):0;bar.style.width=p+"%";
+alert.innerText=budget<=0?"No monthly budget limit set.":p>=100?"Budget limit has been exceeded.":p>=80?"Warning: 80% budget used.":"Budget status: "+p.toFixed(0)+"% utilized";
+prediction.innerHTML="<b>Estimated Expense for Next Month:</b> Rs. "+expense}
+show();
+</script>
+</body>
+</html>
